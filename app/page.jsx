@@ -27,14 +27,15 @@ export default async function Home() {
   const ander = vacatures.filter((v) => !isAllround(v));
   const artikel = ARTIKELEN[0];
 
-  // Elk blok onder de hero, met de id die lib/volgorde.js BLOKKEN noemt; de volgorde kiest André zelf.
+  // Elk blok onder de hero, met de id die lib/volgorde.js BLOKKEN noemt; de volgorde kiest André zelf. data-blok op het
+  // blok zelf (geen omhulsel, zodat .sectie--vlak + .sectie--vlak blijft werken) laat /api/volgorde teruglezen wat de home toont.
   const blok = {
     'allround': (
-      <AllroundVoorop kant="beide" vacatures={allround} />
+      <AllroundVoorop kant="beide" vacatures={allround} blok="allround" />
     ),
     // WAT WE DOEN — de B2B-propositie in één oogopslag (bron: brand.md, writing-style.md 21-10: structureel, terugkerend, langere inzet; geen losse klusdagen; geen minimumduur of werkgeversconstructie verzinnen).
     'bedrijven': (
-      <section className="sectie">
+      <section data-blok="bedrijven" className="sectie">
         <div className="container">
           <span className="kicker">Voor bedrijven</span>
           <h2>
@@ -87,7 +88,7 @@ export default async function Home() {
     ),
     // VERHALEN — echte vakmensen, echte video's (interviews 28-10).
     'verhalen': (
-      <section className="sectie sectie--vlak">
+      <section data-blok="verhalen" className="sectie sectie--vlak">
         <div className="container">
           <span className="kicker">Vakmensen door vakmensen</span>
           <h2>
@@ -134,7 +135,7 @@ export default async function Home() {
     ),
     // LAATSTE VACATURES — grijs, oranje accentwoord, zoals live. Het andere werk; staat er alleen allround werk open, dan staat dat al in het blok onder de hero.
     'vacatures': ander.length > 0 ? (
-      <section className="sectie sectie--vlak">
+      <section data-blok="vacatures" className="sectie sectie--vlak">
         <div className="container">
           <h2>
             Laatste <span className="accent">vacatures</span>
@@ -167,7 +168,7 @@ export default async function Home() {
     ) : null,
     // WERKGEBIED — klikbare Noordoost-NL-kaart
     'werkgebied': (
-      <section className="sectie" id="werkgebied">
+      <section data-blok="werkgebied" className="sectie" id="werkgebied">
         <div className="container kaartwrap">
           <NoordMap />
           <div>
@@ -194,7 +195,7 @@ export default async function Home() {
     ),
     // TWEE KANTEN — de 4 clusters, duidelijk gesplitst
     'twee-kanten': (
-      <section className="sectie sectie--vlak">
+      <section data-blok="twee-kanten" className="sectie sectie--vlak">
         <div className="container">
           <h2>
             Eén specialist, <span className="accent">twee kanten</span> van het vak
@@ -240,7 +241,7 @@ export default async function Home() {
     ),
     // OVER — copy van live + AI-voorbeeldbeeld
     'over': (
-      <section className="sectie">
+      <section data-blok="over" className="sectie">
         <div className="container kaartwrap">
           <div>
             <span className="kicker">Over De Flexschilder</span>
@@ -273,7 +274,7 @@ export default async function Home() {
     ),
     // LAATSTE NIEUWS — oranje band zoals live, gevoed door de blog
     'nieuws': (
-      <section className="sectie oranjeband">
+      <section data-blok="nieuws" className="sectie oranjeband">
         <div className="container oranjeband__grid">
           <div>
             <h2>Laatste nieuws</h2>
@@ -301,7 +302,7 @@ export default async function Home() {
     ),
     // FOTO-CTA — zoals live: foto + oranje kaart
     'baan': (
-      <section className="fotocta">
+      <section data-blok="baan" className="fotocta">
         <img className="fotocta__bg" src="/img/cta-roller.webp" alt="" aria-hidden loading="lazy" />
         <div className="fotocta__scrim" aria-hidden />
         <div className="container fotocta__inner">

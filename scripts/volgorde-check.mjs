@@ -2,7 +2,7 @@
 //
 //   node scripts/volgorde-check.mjs                  de regel (schoon) en het lezen bij elk antwoord van de bron
 //   node scripts/volgorde-check.mjs <adres>          ook de home op dat adres: de blokken staan in de volgorde
-//                                                    die <adres>/api/volgorde zegt
+//                                                    van zijn keuze, gelezen uit de HTML van de home zelf
 //
 // Groen is exit 0 en "alles groen".
 import http from 'node:http';
@@ -49,16 +49,14 @@ for (const pad of ['/leeg', '/kapot', '/vorm', '/traag', '/weg']) {
 }
 server.close();
 
-// --- de live home op een adres ---
+// --- de live home op een adres: /api/volgorde leest de data-blok-merken van de home zelf (toont) ---
 const adres = process.argv[2];
 if (adres) {
-  const r = await fetch(new URL('/api/volgorde', adres));
-  const j = await r.json();
-  const ids = j.blokken.map((b) => b.id);
+  const j = await (await fetch(new URL('/api/volgorde', adres))).json();
+  const ids = j.blokken.map((b) => b.id), toont = j.toont || [];
+  t.toets(toont.length >= ids.length - 1, `${adres}: de home draagt een merk per blok (${toont.length} van ${ids.length})`);
+  t.toets(gelijk(toont, ids.filter((id) => toont.includes(id))), `${adres}: de home toont de blokken in de volgorde die hij koos (${toont.join(', ')})`);
   const home = await fetch(new URL('/', adres)).then((x) => x.text());
-  const kop = { allround: 'Allround schilder', bedrijven: 'Vakmensen voor werk dat', verhalen: 'Wie er via ons', vacatures: 'Laatste <span class="accent">vacatures', werkgebied: 'Werkgebied: Noordoost-Nederland', 'twee-kanten': 'twee kanten', over: 'Experts in de schildersbranche', nieuws: 'Laatste nieuws', baan: 'Ben jij op zoek naar een nieuwe baan?' };
-  const plek = ids.map((id) => [id, home.indexOf(kop[id], home.indexOf('</h1>'))]).filter(([, p]) => p >= 0);
-  t.toets(plek.length >= ids.length - 1, `${adres}: de koppen van de blokken staan op de home (${plek.length} van ${ids.length})`);
-  t.toets(plek.every(([, p], i) => i === 0 || p > plek[i - 1][1]), `${adres}: de home toont de blokken in de volgorde van /api/volgorde (${ids.join(', ')})`);
+  t.toets(!/data-blok="hero"/.test(home) && home.indexOf('<h1') < home.indexOf('data-blok='), `${adres}: de hero staat boven elk blok`);
 }
 t.eind();

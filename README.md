@@ -35,9 +35,9 @@ Gebouwd door StudioLee. **Noindex** — dit is een preview, niet de live site.
   `SOORTEN` van `lib/salaris.js`. De gewone aanvraag staat in het menu.
 - **Volgorde van de home, door André zelf gekozen** (30-11): de blokken onder de hero staan in de volgorde
   die hij in zijn dashboard kiest (Website > Volgorde van je home). `lib/volgorde.js` noemt elk blok met de naam
-  die hij leest en leest zijn keuze elke halve minuut bij het dashboard (`VOLGORDE_BRON`, standaard het ene
+  die hij leest en leest zijn keuze elke vijftien seconden bij het dashboard (`VOLGORDE_BRON`, standaard het ene
   klantdashboard); zonder antwoord staat de standaardvolgorde er, een blok dat hij niet noemde komt achteraan.
-  `/api/volgorde` geeft het dashboard de blokken in de volgorde die de site nu toont (zo leest hij terug dat het
+  `/api/volgorde` geeft het dashboard de blokken en de volgorde die de live home echt toont (`toont`, de `data-blok`-merken; zo leest hij terug dat het
   live staat). Zelftoets: `node scripts/volgorde-check.mjs [<adres>]`.
 - **Generieke ATS-adapter** (`lib/ats.js`): wire-ready op de FlexSoftware/
   Uitzendplaats-API (key volgt — todo `flexschilder-ats-api-key`); tot die tijd
