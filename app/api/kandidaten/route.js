@@ -1,5 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
-import { kandidaatClient, kandidaatLedger, kandidaatMeldingen, meldKandidaat } from '@/lib/kandidaten-mail';
+import {
+  herstelOpenKlantmelding, kandidaatClient, kandidaatLedger, kandidaatMeldingen,
+  meldKandidaat, verwerkKlantcontrole,
+} from '@/lib/kandidaten-mail';
 import { getAtsAdapter } from '@/lib/ats';
 import { KANDIDATEN } from '@/lib/kandidaten';
 import { kandidaatRoute } from '@/lib/kandidaten-server';
@@ -53,6 +56,7 @@ export async function POST(request) {
   const tekst = vacature => overzicht(vacature).filter(Boolean).join('\n').slice(0, 2000);
 
   let opgeslagen;
+  let nieuw = false;
   try {
     opgeslagen = await ledger.lees(body.id);
     if (!opgeslagen) {
@@ -88,6 +92,7 @@ export async function POST(request) {
         // The ledger may have committed even if the request or its reply failed.
       }
       opgeslagen ||= await ledger.lees(body.id);
+      nieuw = Boolean(opgeslagen);
     }
     if (!opgeslagen) return fout('ontvangst', 502);
   } catch {
@@ -106,7 +111,11 @@ export async function POST(request) {
     return fout('ontvangst', 409);
   }
 
-  return Response.json(await meldKandidaat(config, ledger, opgeslagen));
+  const [ontvangst] = await Promise.all([
+    meldKandidaat(config, ledger, opgeslagen),
+    nieuw ? herstelOpenKlantmelding(config, ledger, opgeslagen) : undefined,
+  ]);
+  return Response.json(ontvangst);
 }
 
 function vacatureLabel(titel, plaats) {
@@ -120,13 +129,23 @@ export async function PUT(request) {
   const aangeboden = Buffer.from(request.headers.get('X-Kandidaten-Token') || '');
   const verwacht = Buffer.from(config.webhookToken);
   if (aangeboden.length !== verwacht.length || !timingSafeEqual(aangeboden, verwacht)) return fout('onbevoegd', 401);
-  const id = new URL(request.url).searchParams.get('id');
+  const params = new URL(request.url).searchParams;
+  const id = params.get('id');
   if (!id || !uuid.test(id)) return fout('ongeldige aanvraag', 400);
+  const controle = params.get('klant');
+  const versie = params.get('versie');
+  if (controle !== null && (!['aanvaard', 'niet-verstuurd'].includes(controle) || !uuid.test(versie || ''))) {
+    return fout('ongeldige aanvraag', 400);
+  }
   const ledger = kandidaatLedger(config);
   try {
     const rij = await ledger.lees(id);
     if (!rij || !Object.hasOwn(KANDIDATEN, rij.formulier) || rij.consent_contact !== true) {
       return fout('ontvangst', 404);
+    }
+    if (controle !== null) {
+      const ontvangst = await verwerkKlantcontrole(config, ledger, rij, { versie, controle });
+      return ontvangst ? Response.json(ontvangst) : fout('status gewijzigd', 409);
     }
     return Response.json(await meldKandidaat(config, ledger, rij));
   } catch {
