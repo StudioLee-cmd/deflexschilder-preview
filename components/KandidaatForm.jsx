@@ -34,30 +34,48 @@ export default function KandidaatForm({ formulier, vacature, beschikbaar }) {
     }
   }, [ontvangst, fout]);
 
+  const inzending = useRef(null);
+
   async function verstuur(event) {
     event.preventDefault();
+    if (actief.current) return;
+    const velden = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      sleutel.current ??= crypto.randomUUID();
+    } catch {
+      zetFout('We konden de ontvangst niet bevestigen. Bel of app André om het te controleren.');
+      return;
+    }
+    inzending.current = {
+      ...velden,
+      id: sleutel.current,
+      formulier,
+      vacature,
+      consent_contact: velden.consent_contact === 'on',
+      consent_versie: profiel.versie,
+    };
+    await verstuurInzending();
+  }
+
+  async function verstuurInzending() {
     if (actief.current) return;
     actief.current = true;
     zetBezig(true);
     zetFout('');
-    const velden = Object.fromEntries(new FormData(event.currentTarget));
     try {
-      sleutel.current ??= crypto.randomUUID();
       const res = await fetch('/api/kandidaten', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...velden,
-          id: sleutel.current,
-          formulier,
-          vacature,
-          consent_contact: velden.consent_contact === 'on',
-          consent_versie: profiel.versie,
-        }),
+        body: JSON.stringify(inzending.current),
       });
       const antwoord = await res.json();
       if (res.ok && antwoord.ontvangen === true) {
-        zetOntvangst({ email: Boolean(velden.email.trim()), mail: antwoord.bevestiging === true });
+        zetOntvangst(vorige => ({
+          email: Boolean(inzending.current.email.trim()),
+          mail: vorige?.mail || antwoord.bevestiging === true,
+          klant: vorige?.klant || antwoord.klant === true,
+          opnieuw: antwoord.opnieuw === true,
+        }));
       } else {
         const fouten = {
           vacature: 'We kunnen deze vacature nu niet bevestigen. Vraag André of de vacature nog openstaat.',
@@ -85,14 +103,28 @@ export default function KandidaatForm({ formulier, vacature, beschikbaar }) {
   }
 
   if (ontvangst) {
+    const mailOpen = !ontvangst.klant || (ontvangst.email && !ontvangst.mail);
     return (
-      <div className="kaartje kandidaat-ontvangst" ref={status} role="status" tabIndex={-1}>
+      <div className="kaartje kandidaat-ontvangst" ref={status} role="status" tabIndex={-1} aria-busy={bezig}>
         <p><strong>Je {profiel.naam.toLowerCase()} is ontvangen.</strong></p>
-        <p>André neemt contact met je op via het telefoonnummer dat je hebt opgegeven.</p>
+        <p>{ontvangst.klant
+          ? 'André neemt contact met je op via het telefoonnummer dat je hebt opgegeven.'
+          : 'We konden niet bevestigen dat André een e-mailmelding kreeg. Je gegevens zijn opgeslagen voor André.'}</p>
         {ontvangst.email && (
           <p>{ontvangst.mail
             ? 'We hebben je ook een bevestiging per e-mail gestuurd.'
-            : 'We konden de bevestigingsmail niet versturen. Je bericht is wel ontvangen.'}</p>
+            : 'We konden niet bevestigen dat je een bevestigingsmail kreeg.'}</p>
+        )}
+        {fout && <p>Opnieuw proberen is nu niet gelukt. Je {profiel.naam.toLowerCase()} blijft ontvangen.</p>}
+        {mailOpen && (
+          <>
+            <ContactKnoppen />
+            {ontvangst.opnieuw && (
+              <button type="button" className="btn btn--secundair" disabled={bezig} onClick={verstuurInzending}>
+                {bezig ? 'Bezig met versturen…' : 'Probeer de e-mail opnieuw'}
+              </button>
+            )}
+          </>
         )}
       </div>
     );

@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'node:crypto';
+import { kandidaatClient, kandidaatLedger, kandidaatMeldingen, meldKandidaat } from '@/lib/kandidaten-mail';
 import { getAtsAdapter } from '@/lib/ats';
 import { KANDIDATEN } from '@/lib/kandidaten';
 import { kandidaatRoute } from '@/lib/kandidaten-server';
@@ -24,7 +26,7 @@ export async function POST(request) {
   } catch {
     return fout('ongeldige aanvraag', 400);
   }
-  if (!body || !Object.hasOwn(KANDIDATEN, body.formulier) || !uuid.test(body.id) || kort(body.website, 200)) {
+  if (!body || !Object.hasOwn(KANDIDATEN, body.formulier) || typeof body.id !== 'string' || !uuid.test(body.id) || kort(body.website, 200)) {
     return fout('ongeldige aanvraag', 400);
   }
 
@@ -43,94 +45,91 @@ export async function POST(request) {
   if (!naam || !telefoon || (!sollicitatie && (!woonplaats || !vak))) return fout('verplichte velden', 400);
   if (email && !/^[^@\s,;<>]+@[^@\s,;<>.]+(?:\.[^@\s,;<>.]+)+$/.test(email)) return fout('e-mailadres', 400);
 
-  const vacature = sollicitatie
-    ? (await getAtsAdapter().getVacatures()).find(v => v.slug === body.vacature && !v.demo && !v.voorbeeld)
-    : null;
-  if (sollicitatie && !vacature) return fout('vacature', 409);
-  const vacatureNaam = vacature ? `${vacature.titel} · ${vacature.plaats}`.replace(/\s+/g, ' ').trim() : '';
-  const onderwerp = vacature ? `Sollicitatie · ${vacatureNaam}` : 'Inschrijving als schilder';
+  const ledger = kandidaatLedger(config);
   const bericht = kort(body.bericht, 1500);
-  const overzicht = vacature
-    ? [`Vacature: ${vacatureNaam}`, `Referentie: ${vacature.slug}`, bericht]
+  const overzicht = vacature => vacature
+    ? [`Vacature: ${vacature.naam}`, `Referentie: ${vacature.slug}`, bericht]
     : [`Woonplaats: ${woonplaats}`, `Soort schilder: ${vak}`, bericht];
-  const rij = {
-    id: body.id,
-    client_slug: 'deflexschilder',
-    domein: new URL(ORGANISATIE.url).hostname.replace(/^www\./, ''),
-    formulier,
-    naam,
-    telefoon,
-    email: email || null,
-    onderwerp: onderwerp.slice(0, 80),
-    bericht: overzicht.filter(Boolean).join('\n').slice(0, 2000),
-    payload: vacature
-      ? { vacature_slug: vacature.slug, vacature_titel: vacature.titel, vacature_plaats: vacature.plaats }
-      : { woonplaats, vak },
-    bron: 'website',
-    consent_contact: true,
-    consent_promotie: false,
-    consent_moment: new Date().toISOString(),
-    consent_versie: profiel.versie,
-    consent_tekst: { contact: profiel.toestemming },
-  };
+  const tekst = vacature => overzicht(vacature).filter(Boolean).join('\n').slice(0, 2000);
 
-  const ledgerHeaders = { apikey: config.ledgerKey, Authorization: `Bearer ${config.ledgerKey}` };
-  let nieuw;
+  let opgeslagen;
   try {
-    const res = await fetch(`${config.ledger}?on_conflict=id&select=id`, {
-      method: 'POST',
-      headers: {
-        ...ledgerHeaders,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=ignore-duplicates,return=representation',
-      },
-      body: JSON.stringify(rij),
-      signal: AbortSignal.timeout(4500),
-    });
-    if (!res.ok) throw new Error('ledger');
-    const opgeslagen = await res.json();
-    if (!Array.isArray(opgeslagen) || opgeslagen.some(r => r.id !== rij.id)) throw new Error('ledger');
-    nieuw = opgeslagen.length === 1;
-    if (!nieuw) {
-      // A retry can only acknowledge the same submission, never another row with the same id.
-      const query = new URLSearchParams({ id: `eq.${rij.id}`, client_slug: `eq.${rij.client_slug}`,
-        select: 'formulier,naam,telefoon,email,bericht,consent_versie' });
-      const readback = await fetch(`${config.ledger}?${query}`, {
-        headers: ledgerHeaders, signal: AbortSignal.timeout(2500),
-      });
-      if (!readback.ok) throw new Error('ledger');
-      const [original] = await readback.json();
-      if (!original || !Object.keys(original).every(key => original[key] === rij[key])) {
-        return fout('ontvangst', 409);
+    opgeslagen = await ledger.lees(body.id);
+    if (!opgeslagen) {
+      const vacature = sollicitatie
+        ? (await getAtsAdapter().getVacatures()).find(v => v.slug === body.vacature && !v.demo && !v.voorbeeld)
+        : null;
+      if (sollicitatie && !vacature) return fout('vacature', 409);
+      const vacatureNaam = vacature ? vacatureLabel(vacature.titel, vacature.plaats) : '';
+      const onderwerp = vacature ? `Sollicitatie · ${vacatureNaam}` : 'Inschrijving als schilder';
+      const test = Boolean(email ? email.toLowerCase() === config.testEmail
+        : config.testPhone && telefoon.replace(/\D/g, '') === config.testPhone);
+      const rij = {
+        id: body.id, client_slug: kandidaatClient,
+        domein: new URL(ORGANISATIE.url).hostname.replace(/^www\./, ''),
+        formulier, naam, telefoon, email: email || null,
+        onderwerp: (test ? `Test · ${onderwerp}` : onderwerp).slice(0, 80),
+        bericht: tekst(vacature && { naam: vacatureNaam, slug: vacature.slug }),
+        payload: {
+          ...(vacature
+            ? { vacature_slug: vacature.slug, vacature_titel: vacature.titel, vacature_plaats: vacature.plaats }
+            : { woonplaats, vak }),
+          test, mailOnderwerp: onderwerp.slice(0, 240), mail: kandidaatMeldingen(email),
+        },
+        bron: 'website',
+        consent_contact: true, consent_promotie: false,
+        consent_moment: new Date().toISOString(),
+        consent_versie: profiel.versie,
+        consent_tekst: { contact: profiel.toestemming },
+      };
+      try {
+        opgeslagen = await ledger.bewaar(rij);
+      } catch {
+        // The ledger may have committed even if the request or its reply failed.
       }
+      opgeslagen ||= await ledger.lees(body.id);
     }
+    if (!opgeslagen) return fout('ontvangst', 502);
   } catch {
     console.error('[kandidaten] ontvangst in ledger niet bevestigd');
     return fout('ontvangst', 502);
   }
 
-  // Een herhaalde POST heeft dezelfde sleutel. Alleen de schrijver van de rij vraagt om mail.
-  let bevestiging = false;
-  if (nieuw) {
-    try {
-      const res = await fetch(config.webhook, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0 (compatible; kandidaat-formulier/1.0)',
-          'X-Kandidaten-Token': config.webhookToken,
-        },
-        body: JSON.stringify({ ...rij, onderwerp: onderwerp.slice(0, 240) }),
-        signal: AbortSignal.timeout(9500),
-      });
-      const melding = res.ok ? await res.json() : {};
-      if (melding.klant !== true) console.error('[kandidaten] klantmelding niet bevestigd', rij.id);
-      bevestiging = Boolean(email && melding.bevestiging === true);
-      if (email && !bevestiging) console.error('[kandidaten] ontvangstmail niet bevestigd', rij.id);
-    } catch {
-      console.error('[kandidaten] meldrail niet bevestigd', rij.id);
-    }
+  const p = opgeslagen.payload;
+  const vacature = sollicitatie && p?.vacature_slug
+    ? { slug: p.vacature_slug, naam: vacatureLabel(p.vacature_titel, p.vacature_plaats) }
+    : null;
+  if (opgeslagen.formulier !== formulier || opgeslagen.naam !== naam || opgeslagen.telefoon !== telefoon ||
+      opgeslagen.email !== (email || null) || opgeslagen.consent_contact !== true ||
+      opgeslagen.consent_versie !== profiel.versie || opgeslagen.bericht !== tekst(vacature) ||
+      (sollicitatie ? vacature?.slug !== body.vacature : p?.woonplaats !== woonplaats || p?.vak !== vak)) {
+    return fout('ontvangst', 409);
   }
 
-  return Response.json({ ontvangen: true, bevestiging });
+  return Response.json(await meldKandidaat(config, ledger, opgeslagen));
+}
+
+function vacatureLabel(titel, plaats) {
+  return `${titel} · ${plaats}`.replace(/\s+/g, ' ').trim();
+}
+
+export async function PUT(request) {
+  const config = kandidaatRoute();
+  if (!config) return fout('onbeschikbaar', 503);
+  // A release operator can replay a stored row without the applicant or their fields.
+  const aangeboden = Buffer.from(request.headers.get('X-Kandidaten-Token') || '');
+  const verwacht = Buffer.from(config.webhookToken);
+  if (aangeboden.length !== verwacht.length || !timingSafeEqual(aangeboden, verwacht)) return fout('onbevoegd', 401);
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id || !uuid.test(id)) return fout('ongeldige aanvraag', 400);
+  const ledger = kandidaatLedger(config);
+  try {
+    const rij = await ledger.lees(id);
+    if (!rij || !Object.hasOwn(KANDIDATEN, rij.formulier) || rij.consent_contact !== true) {
+      return fout('ontvangst', 404);
+    }
+    return Response.json(await meldKandidaat(config, ledger, rij));
+  } catch {
+    return fout('ontvangst', 502);
+  }
 }
