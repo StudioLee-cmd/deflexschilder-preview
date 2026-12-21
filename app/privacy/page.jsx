@@ -2,7 +2,8 @@ import Link from 'next/link';
 import Kruimel from '@/components/Kruimel';
 import { ORGANISATIE } from '@/lib/schema';
 
-// ⚑ GEGENEREERD door alpha1/scripts/bouw_privacyverklaring.py — bewerk die, niet dit bestand.
+// Oorspronkelijk gegenereerd door alpha1/scripts/bouw_privacyverklaring.py. De huidige
+// verwerking van sollicitaties en inschrijvingen staat op deze pagina bij de kandidaatroutes.
 //
 // WAAR DE FEITEN VANDAAN KOMEN. Naam, telefoon en mail komen uit lib/schema.js §ORGANISATIE en
 // worden hieronder als {ORGANISATIE.…} gelezen, niet overgetypt: die graph is de bron van dit
@@ -31,7 +32,7 @@ export default function Privacy() {
         <span className="kicker">Privacy</span>
         <h1>Wat er met je gegevens gebeurt</h1>
         <p className="lead">
-          Je vult een formulier in om schilders aan te vragen of om je in te schrijven. Hieronder
+          Je vult een formulier in om schilders aan te vragen, te solliciteren of je in te schrijven. Hieronder
           staat wat we daarmee doen, wie het verder ziet en hoe je het laat weghalen.
         </p>
       </section>
@@ -66,6 +67,13 @@ export default function Privacy() {
             </li>
           </ul>
 
+          <h3>Solliciteer je op een vacature</h3>
+          <p>
+            We gebruiken je naam en telefoonnummer om je over die vacature te bellen.
+            Bij je sollicitatie bewaren we ook op welke vacature je reageert en de toelichting
+            die je zelf toevoegt. Als je een e-mailadres invult sturen we je een ontvangstbevestiging.
+          </p>
+
           <h3>Schrijf je je in als schilder</h3>
           <ul>
             <li>
@@ -89,6 +97,10 @@ export default function Privacy() {
           </ul>
 
           <p>
+            We gebruiken je inschrijving om passend werk te zoeken en je daarover te bellen.
+            Als je een e-mailadres invult sturen we je een ontvangstbevestiging.
+          </p>
+          <p>
             Je hoeft dit niet in te vullen. Doe je het niet, dan kunnen we alleen niet terugbellen.
             Bellen of appen op{' '}
             <a href={`tel:${ORGANISATIE.telephone}`}>06 - 137 181 72</a> kan altijd.
@@ -107,8 +119,7 @@ export default function Privacy() {
         <div className="prose">
           <h2>Wie het verder ziet</h2>
           <p>
-            We lezen je bericht zelf. Om het bij ons te krijgen loopt het langs een paar systemen,
-            en die noemen we hier bij naam, ook al zie je ze niet.
+            De Flexschilder ontvangt je sollicitatie of inschrijving per e-mail en kan die in zijn eigen dashboard lezen.
           </p>
         </div>
         <div className="grid grid--3" style={{ marginTop: 18 }}>
@@ -133,11 +144,14 @@ export default function Privacy() {
             <p>
               De leverancier van Uitzendplaats, het systeem waarin wij onze vacatures bijhouden. De vacatures die je op deze site ziet, komen daaruit.
               <br />
-              <span className="meta">Het verkeer loopt maar één kant op: deze site haalt de vacatures daar op, en er gaat niets van jou naartoe. Het sollicitatieformulier verstuurt op dit moment nog niets. Zodra dat verandert, komt je sollicitatie daar binnen en staat hier ook waar je gegevens dan bewaard worden.</span>
+              <span className="meta">Deze site haalt de vacatures daar op. Je sollicitatie en inschrijving worden niet naar Uitzendplaats doorgestuurd.</span>
             </p>
           </article>
         </div>
         <div className="prose" style={{ marginTop: 18 }}>
+          <p>
+            Brevo bezorgt de melding aan De Flexschilder en, als je je e-mailadres hebt ingevuld, de ontvangstbevestiging aan jou.
+          </p>
           <p>
             De website en die koppelingen zijn gebouwd en worden beheerd door{' '}
             <a href="https://www.studiolee.nl" target="_blank" rel="noopener noreferrer">

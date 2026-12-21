@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Kruimel from '@/components/Kruimel';
-import DemoForm from '@/components/DemoForm';
+import KandidaatForm from '@/components/KandidaatForm';
+import { kandidaatRoute } from '@/lib/kandidaten-server';
 
 export const metadata = {
   title: 'Inschrijven als schilder: wij zoeken werk dat bij je past',
@@ -26,26 +27,7 @@ export default function Inschrijven() {
 
       <section className="sectie" style={{ paddingTop: 28 }}>
         <div className="container kaartwrap" style={{ alignItems: 'start' }}>
-          <DemoForm
-            velden={[
-              { naam: 'Naam', placeholder: 'Je naam', verplicht: true },
-              { naam: 'Woonplaats', placeholder: 'Bijv. Meppel', verplicht: true },
-              { naam: 'Telefoon', type: 'tel', placeholder: '06 …', verplicht: true },
-              { naam: 'E-mail', type: 'email', placeholder: 'naam@voorbeeld.nl', verplicht: false },
-              {
-                naam: 'Wat voor schilder ben je?',
-                placeholder: 'Bijv. allround, onderhoud, spuiter, leerling…',
-                verplicht: true,
-              },
-              {
-                naam: 'Vertel kort iets over jezelf',
-                type: 'textarea',
-                placeholder: 'Ervaring, wat je zoekt, wanneer je kunt beginnen…',
-                verplicht: false,
-              },
-            ]}
-            knop="Inschrijven"
-          />
+          <KandidaatForm formulier="inschrijving" beschikbaar={Boolean(kandidaatRoute())} />
           <div className="kaartje" style={{ padding: 26 }}>
             <h3>Waarom via De Flexschilder?</h3>
             <ul className="checklijst" style={{ marginTop: 10 }}>

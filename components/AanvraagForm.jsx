@@ -6,13 +6,7 @@ import { TOESTEMMING } from '@/lib/toestemming';
 
 // Aanvraagformulier voor opdrachtgevers — de zoekbalk ("Ik zoek schilders") landt hier met de
 // plaats voorgevuld. Geen kies-lijst: gewoon invullen.
-//
-// ⚑ DIT FORMULIER VERSTUURDE TOT 08-08 NIETS. Het rende `DemoForm`, dat op submit
-//   `e.preventDefault()` deed en een preview-zin toonde. De velden waren echt, de knop was echt,
-//   en er ging niets weg. Nu post 'ie naar `/api/aanvraag` → ledger + meld-rail.
-//   `DemoForm` blijft bestaan voor /inschrijven: dát is de KANDIDAAT-kant, die hoort bij build_step
-//   `sollicitatie-terugkoppeling` van het vacaturesysteem-project en wordt hier bewust niet
-//   meegenomen (RULE 3, niet dubbel boeken).
+
 function FormInner() {
   const params = useSearchParams();
   const plaatsUitUrl = params.get('plaats') || '';

@@ -3,12 +3,13 @@ import { notFound } from 'next/navigation';
 import Kruimel from '@/components/Kruimel';
 import ResolutieBanner from '@/components/ResolutieBanner';
 import VacatureCard from '@/components/VacatureCard';
-import DemoForm from '@/components/DemoForm';
+import KandidaatForm from '@/components/KandidaatForm';
+import { kandidaatRoute } from '@/lib/kandidaten-server';
 import WerkgebiedRond from '@/components/WerkgebiedRond';
 import AllroundVoorop from '@/components/AllroundVoorop';
 import { CITIES, getCity, nearbyCities, resolvePlace, werkgebied } from '@/lib/geo';
 import { getAtsAdapter, isAllround, vacaturesVoorStad } from '@/lib/ats';
-import { ORG_ID } from '@/lib/schema';
+import { ORGANISATIE, ORG_ID } from '@/lib/schema';
 
 // Deze route bedient TWEE templates (Strikt-engine, maar schilder-specialist):
 //   /vacatures/schilder-<stad>  → stad-vacaturepagina (werkzoekende-kant, radius)
@@ -160,6 +161,7 @@ export default async function VacatureOfStad({ params }) {
   const v = vacatures.find((x) => x.slug === params.slug);
   if (!v) notFound();
   const stad = stadBij(v);
+  const kanSolliciteren = !v.demo && !v.voorbeeld && Boolean(kandidaatRoute());
 
   // JobPosting-schema (Pad A: herbouwt Google-for-Jobs-vindbaarheid op eigen pagina's).
   // Elk veld is DERIVED uit wat het ATS levert — een veld dat het ATS niet vult komt hier
@@ -176,10 +178,7 @@ export default async function VacatureOfStad({ params }) {
     employmentType: v.schemaEmploymentType || ['TEMPORARY', 'FULL_TIME'],
     industry: 'Schilderwerk en vastgoedonderhoud',
     hiringOrganization: { '@id': ORG_ID },
-    // De sollicitatie wordt (nog) niet OP deze pagina afgerond — het formulier hieronder
-    // wacht op build_step `sollicitatie-terugkoppeling`. `true` beweren zou Google iets
-    // vertellen wat een sollicitant hier niet kan doen.
-    directApply: false,
+    directApply: kanSolliciteren,
     ...(v.refno ? { identifier: { '@type': 'PropertyValue', name: v.titel, value: v.refno } } : {}),
     ...(v.opleiding
       ? {
@@ -244,6 +243,9 @@ export default async function VacatureOfStad({ params }) {
           {v.datePosted && <div><dt>Geplaatst</dt><dd>{datumNl(v.datePosted)}</dd></div>}
           {v.validThrough && <div><dt>Reageren vóór</dt><dd>{datumNl(v.validThrough)}</dd></div>}
         </dl>
+        {kanSolliciteren && (
+          <a className="btn btn--primair vacature-solliciteer-link" href="#solliciteren">Solliciteer op deze vacature</a>
+        )}
       </section>
 
       <section className="sectie" style={{ paddingTop: 30 }}>
@@ -298,25 +300,19 @@ export default async function VacatureOfStad({ params }) {
             )}
           </div>
 
-          <aside className="solliciteer">
+          <aside className="solliciteer" id="solliciteren">
             <div className="kaartje" style={{ padding: 24 }}>
               <h2>Solliciteren</h2>
-              <p style={{ fontSize: 15 }}>Liever eerst even praten? Bel of app André.</p>
-              <div className="solliciteer__knoppen">
-                <a href="tel:+31613718172" className="btn btn--primair">Bel 06 - 137 181 72</a>
-                <a href="https://wa.me/31613718172" className="btn btn--secundair" target="_blank" rel="noreferrer">WhatsApp</a>
-              </div>
               <div className="solliciteer__form">
-                <DemoForm
-                  velden={[
-                    { naam: 'Naam', placeholder: 'Je naam', verplicht: true },
-                    { naam: 'Telefoon', type: 'tel', placeholder: '06 …', verplicht: true },
-                    { naam: 'E-mail', type: 'email', placeholder: 'naam@voorbeeld.nl', verplicht: false },
-                    { naam: 'Korte toelichting', type: 'textarea', placeholder: 'Wat voor werk doe je nu?', verplicht: false },
-                  ]}
-                  knop="Solliciteer"
-                />
+                <KandidaatForm formulier="sollicitatie" vacature={v.slug} beschikbaar={kanSolliciteren} />
               </div>
+              {kanSolliciteren && (
+                <p className="formulier__notitie">
+                  Liever eerst even praten? <a href={`tel:${ORGANISATIE.telephone}`}>Bel André</a> of{' '}
+                  <a href={`https://wa.me/${ORGANISATIE.telephone.replace(/\D/g, '')}`}
+                    target="_blank" rel="noreferrer">stuur een WhatsApp-bericht</a>.
+                </p>
+              )}
               <h3>Zo gaat het verder</h3>
               <ol className="stappen">
                 <li>André belt je voor een kennismaking: wat zoek je, wat kun je?</li>

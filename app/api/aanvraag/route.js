@@ -7,11 +7,6 @@ export const dynamic = 'force-dynamic';
 /**
  * De voordeur voor OPDRACHTGEVERS: het aanvraagformulier op /aanvraag.
  *
- * ⚑ WAT HIER STOND TOT 08-08: niets. `components/AanvraagForm.jsx` rende een `DemoForm` die op
- *   submit `e.preventDefault()` deed en een zin toonde ("in deze preview wordt er nog niets
- *   verzonden"). Zes velden gevraagd, nul uitgaande verzoeken — op een preview prima, op het
- *   domein van een echte klant een lead die verdampt zonder dat iemand het merkt.
- *
  * De aanvraag landt op TWEE plekken, en dat is bewust:
  *   1. Supabase `public.client_site_leads` — de leesbare ledger. Zonder ledger is een weggevallen
  *      melding onzichtbaar, en dat is precies de faalmodus waar de lead-voordeuren van StudioLee

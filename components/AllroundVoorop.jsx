@@ -14,8 +14,7 @@ import { ORGANISATIE } from '@/lib/schema';
 //                                      André noemt zelf zijn bedragen)
 //   kant="beide"    (home)             de twee naast elkaar
 // Welke vacature allround is beslist isAllround in lib/ats.js; de soorten en het loon komen uit
-// lib/salaris.js. Het inschrijfformulier staat hier bewust niet: dat verstuurt nog niets
-// (components/DemoForm.jsx, build_step sollicitatie-terugkoppeling).
+// lib/salaris.js.
 
 // Het telefoonnummer uit de organisatiegegevens, en zoals de site het schrijft: "06 - 137 181 72".
 const TEL = ORGANISATIE.telephone;

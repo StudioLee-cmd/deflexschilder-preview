@@ -1145,3 +1145,9 @@ a.kaartje:hover .verder, .vacature:hover .verder { color: var(--oranje); }
 .allround__lijst { display: grid; gap: 8px; }
 .allround__vacature { display: block; background: var(--wit); border: 1px solid var(--lijn); border-radius: var(--radius-klein); padding: 10px 14px; font-size: 15px; }
 .allround__vacature:hover { border-color: var(--oranje); }
+
+.kandidaat-toestemming span { font-size: 14.5px; font-weight: 400; }
+.kandidaat-ontvangst { padding: 18px; max-width: 560px; }
+.kandidaat-ontvangst p + p { margin-top: 8px; }
+.vacature-solliciteer-link { margin-top: 16px; }
+#solliciteren { scroll-margin-top: 92px; }
