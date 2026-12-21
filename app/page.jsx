@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import ZoekBalk from '@/components/ZoekBalk';
 import NoordMap from '@/components/NoordMap';
@@ -9,6 +10,7 @@ import AllroundVoorop, { aanvraag } from '@/components/AllroundVoorop';
 import { OVERIGE_IN_ZIN } from '@/lib/salaris';
 import { ARTIKELEN } from '@/lib/blog';
 import { TEAM } from '@/lib/team';
+import { leesVolgorde } from '@/lib/volgorde';
 
 export const metadata = {
   title: 'Schilders inhuren in Noordoost-Nederland | De Flexschilder',
@@ -18,51 +20,22 @@ export const metadata = {
 };
 
 export default async function Home() {
-  const vacatures = await getAtsAdapter().getVacatures();
+  const [vacatures, volgorde] = await Promise.all([getAtsAdapter().getVacatures(), leesVolgorde()]);
   // Allround voorop (André 27-11): de allround vacatures in het blok onder de hero, de
   // "Laatste vacatures" daaronder tonen het nieuwste andere werk, zodat niets dubbel staat.
   const allround = vacatures.filter(isAllround);
   const ander = vacatures.filter((v) => !isAllround(v));
   const artikel = ARTIKELEN[0];
 
-  return (
-    <>
-      {/* HERO — oranje gradient + schilder + witte zoek-card, zoals live.
-          Het schilder-beeld is decoratief en zit in globals.css als .hero::before,
-          binnen de desktop-query: mobiel verbergt 'm toch en hoeft 'm dus niet te laden. */}
-      <section className="hero">
-        <div className="container">
-          <div className="hero__inner">
-            <span className="kicker" style={{ color: '#ffd9a8' }}>
-              Vakmensen door vakmensen · Noordoost-Nederland
-            </span>
-            <h1>Schilders inhuren in Noordoost-Nederland</h1>
-            <p className="hero__sub">
-              Je zoekt schilders die passen bij het werk en bij je ploeg. De Flexschilder brengt bedrijven en vakmensen bij elkaar voor structureel schilderwerk in Noordoost-Nederland. Met verstand van verf, onderhoud en de mensen die het uitvoeren.
-            </p>
-            <div className="hero__paden">
-              {/* Allround voorop, ook op het eerste scherm: het eerste pad is de allround aanvraag. */}
-              <Link href={aanvraag(null)} className="hero__pad">
-                Allround schilder aanvragen →
-              </Link>
-              <Link href="/inschrijven" className="hero__pad">
-                Inschrijven als schilder →
-              </Link>
-              <Link href="/vacatures" className="hero__pad">
-                Bekijk vacatures →
-              </Link>
-            </div>
-            <ZoekBalk />
-          </div>
-        </div>
-      </section>
-
-      <AllroundVoorop kant="beide" vacatures={allround} />
-
-      {/* WAT WE DOEN — de B2B-propositie in één oogopslag (bron: brand.md,
-          writing-style.md 21-10: structureel, terugkerend, langere inzet; geen
-          losse klusdagen; geen minimumduur of werkgeversconstructie verzinnen). */}
-      <section className="sectie">
+  // Elk blok onder de hero, met de id die lib/volgorde.js BLOKKEN noemt; de volgorde kiest André zelf. data-blok op het
+  // blok zelf (geen omhulsel, zodat .sectie--vlak + .sectie--vlak blijft werken) laat /api/volgorde teruglezen wat de home toont.
+  const blok = {
+    'allround': (
+      <AllroundVoorop kant="beide" vacatures={allround} blok="allround" />
+    ),
+    // WAT WE DOEN — de B2B-propositie in één oogopslag (bron: brand.md, writing-style.md 21-10: structureel, terugkerend, langere inzet; geen losse klusdagen; geen minimumduur of werkgeversconstructie verzinnen).
+    'bedrijven': (
+      <section data-blok="bedrijven" className="sectie">
         <div className="container">
           <span className="kicker">Voor bedrijven</span>
           <h2>
@@ -112,9 +85,10 @@ export default async function Home() {
           </p>
         </div>
       </section>
-
-      {/* VERHALEN — echte vakmensen, echte video's (interviews 28-10). */}
-      <section className="sectie sectie--vlak">
+    ),
+    // VERHALEN — echte vakmensen, echte video's (interviews 28-10).
+    'verhalen': (
+      <section data-blok="verhalen" className="sectie sectie--vlak">
         <div className="container">
           <span className="kicker">Vakmensen door vakmensen</span>
           <h2>
@@ -158,11 +132,10 @@ export default async function Home() {
           </p>
         </div>
       </section>
-
-      {/* LAATSTE VACATURES — grijs, oranje accentwoord, zoals live. Het andere werk; staat er
-          alleen allround werk open, dan staat dat al in het blok onder de hero. */}
-      {ander.length > 0 && (
-      <section className="sectie sectie--vlak">
+    ),
+    // LAATSTE VACATURES — grijs, oranje accentwoord, zoals live. Het andere werk; staat er alleen allround werk open, dan staat dat al in het blok onder de hero.
+    'vacatures': ander.length > 0 ? (
+      <section data-blok="vacatures" className="sectie sectie--vlak">
         <div className="container">
           <h2>
             Laatste <span className="accent">vacatures</span>
@@ -192,10 +165,10 @@ export default async function Home() {
           </p>
         </div>
       </section>
-      )}
-
-      {/* WERKGEBIED — klikbare Noordoost-NL-kaart */}
-      <section className="sectie" id="werkgebied">
+    ) : null,
+    // WERKGEBIED — klikbare Noordoost-NL-kaart
+    'werkgebied': (
+      <section data-blok="werkgebied" className="sectie" id="werkgebied">
         <div className="container kaartwrap">
           <NoordMap />
           <div>
@@ -219,9 +192,10 @@ export default async function Home() {
           <PlaatsenLijst />
         </div>
       </section>
-
-      {/* TWEE KANTEN — de 4 clusters, duidelijk gesplitst */}
-      <section className="sectie sectie--vlak">
+    ),
+    // TWEE KANTEN — de 4 clusters, duidelijk gesplitst
+    'twee-kanten': (
+      <section data-blok="twee-kanten" className="sectie sectie--vlak">
         <div className="container">
           <h2>
             Eén specialist, <span className="accent">twee kanten</span> van het vak
@@ -264,9 +238,10 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      {/* OVER — copy van live + AI-voorbeeldbeeld */}
-      <section className="sectie">
+    ),
+    // OVER — copy van live + AI-voorbeeldbeeld
+    'over': (
+      <section data-blok="over" className="sectie">
         <div className="container kaartwrap">
           <div>
             <span className="kicker">Over De Flexschilder</span>
@@ -296,9 +271,10 @@ export default async function Home() {
           />
         </div>
       </section>
-
-      {/* LAATSTE NIEUWS — oranje band zoals live, gevoed door de blog */}
-      <section className="sectie oranjeband">
+    ),
+    // LAATSTE NIEUWS — oranje band zoals live, gevoed door de blog
+    'nieuws': (
+      <section data-blok="nieuws" className="sectie oranjeband">
         <div className="container oranjeband__grid">
           <div>
             <h2>Laatste nieuws</h2>
@@ -323,9 +299,10 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-
-      {/* FOTO-CTA — zoals live: foto + oranje kaart */}
-      <section className="fotocta">
+    ),
+    // FOTO-CTA — zoals live: foto + oranje kaart
+    'baan': (
+      <section data-blok="baan" className="fotocta">
         <img className="fotocta__bg" src="/img/cta-roller.webp" alt="" aria-hidden loading="lazy" />
         <div className="fotocta__scrim" aria-hidden />
         <div className="container fotocta__inner">
@@ -345,6 +322,44 @@ export default async function Home() {
           </div>
         </div>
       </section>
+    ),
+  };
+
+  return (
+    <>
+      {/* HERO — oranje gradient + schilder + witte zoek-card, zoals live.
+          Het schilder-beeld is decoratief en zit in globals.css als .hero::before,
+          binnen de desktop-query: mobiel verbergt 'm toch en hoeft 'm dus niet te laden. */}
+      <section className="hero">
+        <div className="container">
+          <div className="hero__inner">
+            <span className="kicker" style={{ color: '#ffd9a8' }}>
+              Vakmensen door vakmensen · Noordoost-Nederland
+            </span>
+            <h1>Schilders inhuren in Noordoost-Nederland</h1>
+            <p className="hero__sub">
+              Je zoekt schilders die passen bij het werk en bij je ploeg. De Flexschilder brengt bedrijven en vakmensen bij elkaar voor structureel schilderwerk in Noordoost-Nederland. Met verstand van verf, onderhoud en de mensen die het uitvoeren.
+            </p>
+            <div className="hero__paden">
+              {/* Allround voorop, ook op het eerste scherm: het eerste pad is de allround aanvraag. */}
+              <Link href={aanvraag(null)} className="hero__pad">
+                Allround schilder aanvragen →
+              </Link>
+              <Link href="/inschrijven" className="hero__pad">
+                Inschrijven als schilder →
+              </Link>
+              <Link href="/vacatures" className="hero__pad">
+                Bekijk vacatures →
+              </Link>
+            </div>
+            <ZoekBalk />
+          </div>
+        </div>
+      </section>
+
+      {volgorde.home.map((id) => (
+        <Fragment key={id}>{blok[id]}</Fragment>
+      ))}
     </>
   );
 }

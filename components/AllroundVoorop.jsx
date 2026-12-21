@@ -102,9 +102,9 @@ function Schilder({ stad, vacatures, kop: Kop, max }) {
   );
 }
 
-export default function AllroundVoorop({ kant, stad = null, vacatures = [], kop = 'h2', id }) {
+export default function AllroundVoorop({ kant, stad = null, vacatures = [], kop = 'h2', id, blok }) {
   return (
-    <section className="allround" aria-label="Allround schilder" id={id}>
+    <section className="allround" aria-label="Allround schilder" id={id} data-blok={blok}>
       <div className="container">
         <div className={kant === 'beide' ? 'allround__vak allround__vak--twee' : 'allround__vak'}>
           {kant !== 'schilder' && <Bedrijf stad={stad} kop={kop} />}
