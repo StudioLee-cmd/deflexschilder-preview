@@ -66,10 +66,6 @@ export default function Artikel() {
             werk, de ervaring en de samenwerking op locatie bepalen samen wat je
             zoekt.
           </p>
-          <p className="verhaal__wacht" style={{ marginTop: 16 }}>
-            Concept ter goedkeuring door André. Hier komt nog één praktijkvoorbeeld uit
-            zijn eigen werk bij.
-          </p>
         </header>
 
         <div className="kerndata" style={{ maxWidth: 820 }}>
